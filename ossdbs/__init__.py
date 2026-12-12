@@ -10,32 +10,52 @@ import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
+import importlib
 import logging
 
-import ngsolve
+# The public API is imported lazily (PEP 562), so that lightweight entry points
+# (e.g. the axon allocation) do not load NGSolve and the FEM stack.
+_LAZY_ATTRIBUTES = {
+    "create_bounding_box": "ossdbs.api",
+    "generate_brain_model": "ossdbs.api",
+    "generate_electrodes": "ossdbs.api",
+    "generate_mesh": "ossdbs.api",
+    "generate_model_geometry": "ossdbs.api",
+    "generate_point_models": "ossdbs.api",
+    "load_images": "ossdbs.api",
+    "prepare_dielectric_properties": "ossdbs.api",
+    "prepare_solver": "ossdbs.api",
+    "prepare_stimulation_signal": "ossdbs.api",
+    "prepare_volume_conductor_model": "ossdbs.api",
+    "run_volume_conductor_model": "ossdbs.api",
+    "set_contact_and_encapsulation_layer_properties": "ossdbs.api",
+    "ConductivityCF": "ossdbs.fem",
+    "Mesh": "ossdbs.fem",
+    "BrainGeometry": "ossdbs.model_geometry",
+    "ModelGeometry": "ossdbs.model_geometry",
+    "DiffusionTensorImage": "ossdbs.utils.nifti1image",
+    "MagneticResonanceImage": "ossdbs.utils.nifti1image",
+    "VTAImage": "ossdbs.utils.nifti1image",
+}
 
-from ossdbs.api import (
-    create_bounding_box,
-    generate_brain_model,
-    generate_electrodes,
-    generate_mesh,
-    generate_model_geometry,
-    generate_point_models,
-    load_images,
-    prepare_dielectric_properties,
-    prepare_solver,
-    prepare_stimulation_signal,
-    prepare_volume_conductor_model,
-    run_volume_conductor_model,
-    set_contact_and_encapsulation_layer_properties,
-)
-from ossdbs.fem import ConductivityCF, Mesh
-from ossdbs.model_geometry import BrainGeometry, ModelGeometry
-from ossdbs.utils.nifti1image import (
-    DiffusionTensorImage,
-    MagneticResonanceImage,
-    VTAImage,
-)
+
+def __getattr__(name):
+    if name in _LAZY_ATTRIBUTES:
+        value = getattr(importlib.import_module(_LAZY_ATTRIBUTES[name]), name)
+        globals()[name] = value
+        return value
+    # submodules, e.g. ossdbs.fem after a plain "import ossdbs"
+    try:
+        return importlib.import_module(f"{__name__}.{name}")
+    except ModuleNotFoundError as err:
+        if err.name != f"{__name__}.{name}":
+            raise
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
+
+
+def __dir__():
+    return sorted(set(globals()) | set(_LAZY_ATTRIBUTES))
+
 
 _logger = logging.getLogger(__name__)
 _logger.addHandler(logging.NullHandler())
@@ -74,6 +94,8 @@ def set_logger(level=logging.INFO):
     _logger.setLevel(level)
 
     if level == logging.DEBUG:
+        import ngsolve
+
         ngsolve.ngsglobals.msg_level = 10
 
     has_stream = any(
