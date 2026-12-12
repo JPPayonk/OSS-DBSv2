@@ -73,8 +73,8 @@ class TestGenerateSignal:
             "CutoffFrequency": 100000.0,
         }
 
-    @patch("ossdbs.stimulation_signals.signal.plt")
-    def test_rectangle_signal(self, mock_plt, base_signal_settings, tmp_path):
+    @patch("ossdbs.stimulation_signals.signal.TimeDomainSignal.plot_time_domain_signal")
+    def test_rectangle_signal(self, mock_plot, base_signal_settings, tmp_path):
         """Test Rectangle signal generation."""
         settings = {
             "StimulationSignal": {**base_signal_settings, "Type": "Rectangle"},
@@ -84,8 +84,8 @@ class TestGenerateSignal:
         assert isinstance(signal, RectangleSignal)
         assert signal.frequency == 130.0
 
-    @patch("ossdbs.stimulation_signals.signal.plt")
-    def test_triangle_signal(self, mock_plt, base_signal_settings, tmp_path):
+    @patch("ossdbs.stimulation_signals.signal.TimeDomainSignal.plot_time_domain_signal")
+    def test_triangle_signal(self, mock_plot, base_signal_settings, tmp_path):
         """Test Triangle signal generation."""
         settings = {
             "StimulationSignal": {**base_signal_settings, "Type": "Triangle"},
@@ -95,8 +95,8 @@ class TestGenerateSignal:
         assert isinstance(signal, TriangleSignal)
         assert signal.frequency == 130.0
 
-    @patch("ossdbs.stimulation_signals.signal.plt")
-    def test_trapezoid_signal(self, mock_plt, base_signal_settings, tmp_path):
+    @patch("ossdbs.stimulation_signals.signal.TimeDomainSignal.plot_time_domain_signal")
+    def test_trapezoid_signal(self, mock_plot, base_signal_settings, tmp_path):
         """Test Trapezoid signal generation."""
         signal_settings = {
             **base_signal_settings,
@@ -129,8 +129,8 @@ class TestPrepareStimulationSignal:
         assert result.current_controlled is True
         assert len(result.frequencies) == 3
 
-    @patch("ossdbs.stimulation_signals.signal.plt")
-    def test_rectangle_signal_preparation(self, mock_plt, tmp_path):
+    @patch("ossdbs.stimulation_signals.signal.TimeDomainSignal.plot_time_domain_signal")
+    def test_rectangle_signal_preparation(self, mock_plot, tmp_path):
         """Test Rectangle signal preparation to frequency domain."""
         settings = {
             "StimulationSignal": {
@@ -151,8 +151,8 @@ class TestPrepareStimulationSignal:
         assert result.current_controlled is False
         assert result.base_frequency == 130.0
 
-    @patch("ossdbs.stimulation_signals.signal.plt")
-    def test_octave_band_approximation(self, mock_plt, tmp_path):
+    @patch("ossdbs.stimulation_signals.signal.TimeDomainSignal.plot_time_domain_signal")
+    def test_octave_band_approximation(self, mock_plot, tmp_path):
         """Test OctaveBand spectrum mode."""
         settings = {
             "StimulationSignal": {
