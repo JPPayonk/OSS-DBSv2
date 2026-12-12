@@ -118,7 +118,12 @@ class Nifti1Image:
         x_e, y_e, z_e = end_index.astype(int)
         bbox = BoundingBox((x_s, y_s, z_s), (x_e, y_e, z_e))
 
-        return self.data[x_s:x_e, y_s:y_e, z_s:z_e], bbox
+        # read only the cropped part instead of the full image as float64
+        # (same values as get_fdata, which scales in float64)
+        cropped = np.asarray(
+            self._image.dataobj[x_s:x_e, y_s:y_e, z_s:z_e], dtype=np.float64
+        )
+        return cropped, bbox
 
     def get_voxel_bounding_box(self, bounding_box: BoundingBox):
         """Get bounding box around voxels in real space.
@@ -185,7 +190,7 @@ class MagneticResonanceImage(Nifti1Image):
 
     def __init__(self, file_path: str) -> None:
         super().__init__(file_path)
-        if not self.data.ndim == 3:
+        if not len(self._image.shape) == 3:
             raise OSError("MRI Data shape is not three dimensional.")
 
 
