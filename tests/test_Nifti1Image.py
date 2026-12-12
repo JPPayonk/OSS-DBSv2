@@ -97,3 +97,24 @@ class TestDiffusionTensorImageFalseShape:
 
         with pytest.raises(IOError):
             DiffusionTensorImage(file_path=path)
+
+
+@pytest.mark.parametrize("slope, inter", [(None, None), (0.3, 1.5)])
+def test_crop_image_equals_fdata_slice(tmp_path, slope, inter):
+    """Cropping reads only a slice but must equal the cropped float64 image."""
+    from ossdbs.model_geometry import BoundingBox
+
+    rng = np.random.default_rng(0)
+    data = rng.integers(0, 200, size=(12, 10, 8)).astype(np.int16)
+    image = nibabel.Nifti1Image(data, np.diag([0.5, 0.5, 0.5, 1.0]))
+    if slope is not None:
+        image.header.set_slope_inter(slope, inter)
+    path = tmp_path / "image.nii.gz"
+    nibabel.save(image, path)
+
+    mri = MagneticResonanceImage(str(path))
+    cropped, bbox = mri._crop_image(BoundingBox((1.2, 2.7, 0.0), (9.9, 8.0, 7.5)))
+    expected = nibabel.load(path).get_fdata()[1:9, 2:8, 0:7]
+    assert cropped.dtype == np.float64
+    np.testing.assert_array_equal(cropped, expected)
+    assert tuple(bbox.start) == (1, 2, 0) and tuple(bbox.end) == (9, 8, 7)

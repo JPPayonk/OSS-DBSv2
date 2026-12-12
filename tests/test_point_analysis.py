@@ -292,3 +292,36 @@ class TestScaleFactorOnCopy:
         assert np.all(model.tmp_Ex_freq_domain == 0)
         assert np.all(model.tmp_Ey_freq_domain == 0)
         assert np.all(model.tmp_Ez_freq_domain == 0)
+
+
+@pytest.mark.parametrize(
+    "direction",
+    [(0, 0, 1), (0.3, 0.35, 0.89), (1, 0, 0.2), (0, 1, 0.5), (0.2, -0.4, -0.9)],
+)
+def test_lattice_coordinates_match_pointwise_rotation(direction):
+    """Vectorised lattice coordinates equal the original per-point rotation."""
+    shape, center, distance = (4, 5, 6), (1.0, -2.0, 3.0), 0.33
+    lattice = Lattice(
+        shape=shape, center=center, distance=distance, direction=direction
+    )
+    alpha, beta = lattice._rotation_angles_xz()
+    r_x = np.array(
+        [
+            [1, 0, 0],
+            [0, np.cos(alpha), -np.sin(alpha)],
+            [0, np.sin(alpha), np.cos(alpha)],
+        ]
+    )
+    r_z = np.array(
+        [[np.cos(beta), -np.sin(beta), 0], [np.sin(beta), np.cos(beta), 0], [0, 0, 1]]
+    )
+    values = [(np.arange(n) - (n - 1) / 2) * distance for n in shape]
+    expected = np.array(
+        [
+            np.dot(r_z, np.dot(r_x, (x, y, z)))
+            for x in values[0]
+            for y in values[1]
+            for z in values[2]
+        ]
+    ) + np.array(center)
+    np.testing.assert_allclose(lattice.coordinates, expected, rtol=0, atol=1e-12)

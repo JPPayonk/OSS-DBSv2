@@ -83,16 +83,14 @@ class Lattice(PointModel):
         z_values = (np.arange(o) - ((o - 1) / 2)) * self._distance
 
         alpha, beta = self._rotation_angles_xz()
-        coordinates = [
-            self._rotation((x, y, z), alpha, beta)
-            for x in x_values
-            for y in y_values
-            for z in z_values
-        ]
+        # same point order as nested loops over x, y, z (z fastest)
+        grid = np.stack(
+            np.meshgrid(x_values, y_values, z_values, indexing="ij"), axis=-1
+        ).reshape(-1, 3)
+        rotation = self._rotation_matrix(alpha, beta)
+        return grid @ rotation.T + self._center
 
-        return np.array(coordinates) + self._center
-
-    def _rotation(self, point, alpha, beta) -> np.ndarray:
+    def _rotation_matrix(self, alpha, beta) -> np.ndarray:
         cos_a = np.cos(alpha)
         sin_a = np.sin(alpha)
         r_x = np.array([[1, 0, 0], [0, cos_a, -sin_a], [0, sin_a, cos_a]])
@@ -100,8 +98,7 @@ class Lattice(PointModel):
         cos_b = np.cos(beta)
         sin_b = np.sin(beta)
         r_z = np.array([[cos_b, -sin_b, 0], [sin_b, cos_b, 0], [0, 0, 1]])
-
-        return np.dot(r_z, np.dot(r_x, point))
+        return r_z @ r_x
 
     def _rotation_angles_xz(self) -> tuple[float]:
         x_d, y_d, z_d = self._direction

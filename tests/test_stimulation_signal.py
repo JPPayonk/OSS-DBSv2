@@ -417,3 +417,9 @@ class TestOctaveBandFunctions:
             get_indices_in_octave_band(
                 freq_idx, frequency_indices, cutoff_frequency_index
             )
+
+
+def test_plot_time_domain_signal_writes_pdf(tmp_path):
+    signal = RectangleSignal(130.0, 60e-6, 0.0, 120e-6, 0.5)
+    signal.plot_time_domain_signal(1e5, str(tmp_path))
+    assert (tmp_path / "time_domain_signal.pdf").stat().st_size > 0

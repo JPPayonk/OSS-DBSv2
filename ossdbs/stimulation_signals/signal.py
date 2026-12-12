@@ -5,7 +5,6 @@ import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.fft import rfft, rfftfreq
 
@@ -154,14 +153,25 @@ class TimeDomainSignal(ABC):
         # required length for frequency
         timesteps = int(cutoff_frequency / self.frequency)
         time_domain_signal = self.get_time_domain_signal(dt, timesteps)
-        plt.plot(dt * np.arange(0, timesteps), time_domain_signal)
-        plt.xlabel("Time / s")
-        plt.ylabel("Signal / arb. u.")
-        plt.savefig(os.path.join(output_path, "time_domain_signal.pdf"))
+        # matplotlib is imported here: importing pyplot takes ~0.6 s and
+        # is not needed by most runs (e.g. multisine VTA)
+        if show:
+            import matplotlib.pyplot as plt
+
+            fig = plt.figure()
+        else:
+            # object-oriented API: no pyplot state, no GUI backend selection
+            from matplotlib.figure import Figure
+
+            fig = Figure()
+        ax = fig.add_subplot()
+        ax.plot(dt * np.arange(0, timesteps), time_domain_signal)
+        ax.set_xlabel("Time / s")
+        ax.set_ylabel("Signal / arb. u.")
+        fig.savefig(os.path.join(output_path, "time_domain_signal.pdf"))
         if show:
             plt.show()
-        else:
-            plt.close()
+            plt.close(fig)
 
     def get_active_time(self) -> float:
         """Return time during which the stimulator is active."""
